@@ -207,8 +207,18 @@ jobs:
           assert b"boot.os_version" not in vb and b"boot.security_patch" not in vb
           assert vb.count(b"com.android.build.") == 1
           assert b"recovery" in vb
-          print("AVB OK: vbmeta 字段/描述符与官方 OWW221 recovery 一致（仅签名公钥不同）")
+          # 公钥必须是我们自己的自定义 key（keys/oww221_avb_rsa4096.pem）
+          import subprocess, hashlib
+          subprocess.run(["out/host/linux-x86/bin/avbtool", "extract_public_key",
+                          "--key", "device/oppo/OWW221/keys/oww221_avb_rsa4096.pem",
+                          "--output", "/tmp/expect.avbpubkey"], check=True)
+          expect = open("/tmp/expect.avbpubkey", "rb").read()
+          print("expect pubkey sha256:", hashlib.sha256(expect).hexdigest(), "len", len(expect))
+          assert len(expect) == 1032, len(expect)
+          assert expect in vb, "vbmeta 里的公钥不是 keys/oww221_avb_rsa4096.pem 对应的公钥"
+          print("AVB OK: 字段/描述符与官方 OWW221 recovery 一致，签名公钥 = 自定义 key oww221_avb_rsa4096")
           PY
+          out/host/linux-x86/bin/avbtool verify_image --image "$IMG" --key device/oppo/OWW221/keys/oww221_avb_rsa4096.avbpubkey
           python3 /tmp/check_avb.py
           echo "=== avbtool info_image 里的 Prop 描述符 ==="
           grep -E '^ +Prop: ' /tmp/avb_info.txt

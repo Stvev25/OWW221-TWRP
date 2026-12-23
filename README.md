@@ -42,8 +42,9 @@
 * 构建后 *Verify AVB matches stock OWW221 recovery* 步骤用 `avbtool info_image` + 读字节断言上述
   所有字段/描述符；不一致直接失败，不会上传。
 
-唯一不可能一致的是签名私钥：官方用的是 OPPO 的 key（1032 B 公钥，sha256 前缀 `83ea2b96…`），
-本树只能用 AOSP `external/avb/test/data/testkey_rsa4096.pem`（同算法、同 1032 B 公钥）。
+唯一不可能一致的是签名私钥：官方用的是 OPPO 的 key（1032 B 公钥，sha256 前缀 `83ea2b96…`）。
+从 build #3 起本树改用自己的自定义 key `keys/oww221_avb_rsa4096.pem`（RSA-4096，avbtool 导出的
+`.avbpubkey` 1032 B，见 `docs/04_签名密钥.md`），之前用的是 AOSP testkey_rsa4096.pem。
 salt 随机、digest 随镜像内容变化，也必然不同。
 
 ## 树里带了什么（相对 251 原树的继承项）

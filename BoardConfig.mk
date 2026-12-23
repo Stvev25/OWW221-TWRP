@@ -136,7 +136,14 @@ TARGET_RECOVERY_DEVICE_DIRS += $(DEVICE_PATH)
 # 官方 221 是 flags 0，本机 recovery 嵌入 vbmeta 也不吃它。
 # ---------------------------------------------------------------------------
 BOARD_AVB_ENABLE := true
-BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
+# 自定义签名密钥（本仓库生成，见 keys/ 与 docs/04_签名密钥.md）：
+#   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out keys/oww221_avb_rsa4096.pem
+#   avbtool extract_public_key --key keys/oww221_avb_rsa4096.pem --output keys/oww221_avb_rsa4096.avbpubkey
+# 之前用的是 external/avb/test/data/testkey_rsa4096.pem（AOSP 公共测试 key）。
+# .pem 是私钥（仓库是公开的，谁都能拿它签名 —— 只当个人标识用，不当安全边界），
+# .avbpubkey 是 AVB 格式公钥（1032 B），用来 verify：
+#   avbtool verify_image --image recovery.img --key keys/oww221_avb_rsa4096.avbpubkey
+BOARD_AVB_RECOVERY_KEY_PATH := $(DEVICE_PATH)/keys/oww221_avb_rsa4096.pem
 BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
 BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
 BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 0
