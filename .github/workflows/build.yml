@@ -180,7 +180,7 @@ jobs:
           import struct
           d = open("out/target/product/OWW221/recovery.img", "rb").read()
           f = d[-64:]
-          assert f[:4] == b"AVBF", "no AVB footer"
+          assert f[:4] == b"AVBf", "no AVB footer"
           orig = int.from_bytes(f[12:20], "big")
           vbo = int.from_bytes(f[20:28], "big")
           vbs = int.from_bytes(f[28:36], "big")
@@ -210,6 +210,12 @@ jobs:
           print("AVB OK: vbmeta 字段/描述符与官方 OWW221 recovery 一致（仅签名公钥不同）")
           PY
           python3 /tmp/check_avb.py
+          echo "=== avbtool info_image 里的 Prop 描述符 ==="
+          grep -E '^ +Prop: ' /tmp/avb_info.txt
+          n=$(grep -cE '^ +Prop: ' /tmp/avb_info.txt)
+          echo "Prop 描述符条数: $n"
+          [ "$n" = "1" ] || { echo "!! vbmeta 的 property 描述符不是 1 条，和官方 221 不一致"; exit 1; }
+          grep -qE '^ +Prop: com\.android\.build\.recovery\.fingerprint -> .qti/monaco_go/monaco_go:11/RKQ1\.220916\.001/6:user/release-keys.$' /tmp/avb_info.txt || { echo "!! recovery.fingerprint 描述符的值和官方不一致"; exit 1; }
 
       - name: Upload flashable image
         uses: actions/upload-artifact@v4
