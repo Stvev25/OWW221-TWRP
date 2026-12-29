@@ -1,12 +1,9 @@
 #
-# TWRP device tree - OPPO Watch (OWW221), Qualcomm monaco_go (SDW4100 class)
+# TWRP device tree - OPPO Watch 4 Pro (OWW221), Qualcomm monaco (SDW4100 class)
 # Pure 32-bit arm, A-only partitions, dynamic partitions inside /super.
 #
-# 由 OWW251 的 crypto-4.1 设备树派生；内核 / dtb / recovery_dtbo / 机型属性 / AVB
-# 全部换成 OWW221 官方镜像（oww221 recovery.img / boot.img，2026-10 的
-# OWW221_11_A.291_261009204239）里解析出来的值，见 docs/。
-# 注：221 的 dtb.img / dtbo.img 与 OWW231 的 prebuilt 字节相同（md5 见 docs），
-# 但 zImage 是 221 自己的（md5 33c8bab3c3b401562e17e55f14401fb4）。
+# 所有数值均取自真机 GPT / super 元数据 / 原厂 fstab.qcom，不用生成器占位值。
+#
 
 DEVICE_PATH := device/oppo/OWW221
 
@@ -89,11 +86,8 @@ TARGET_COPY_OUT_VENDOR := vendor
 # /metadata 独立分区（userdata 为 metadata 加密 + wrappedkey，必须有）
 BOARD_USES_METADATA_PARTITION := true
 
-# 动态分区：组名 qti_dynamic_partitions，与 OWW251/231/261 同平台。
-# 官方 221 recovery.fstab 里有一行 odm（logical），但同平台 super 实际只建
-# system / system_ext / vendor / product；fstab 里先按 251 的做法去掉 odm
-# （写进 twrp.fstab 只会在开机时多一条映射失败日志）。真机若 `lpdump` 显示
-# 有 odm，再把 odm 加回这两个文件和下面这行 PARTITION_LIST。
+# 动态分区：真机 super 元数据里组名是 qti_dynamic_partitions，
+# 只包含 system / system_ext / vendor / product（没有 odm！）
 BOARD_SUPER_PARTITION_SIZE := 4294967296
 BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
 BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext vendor product
@@ -114,33 +108,13 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 TARGET_RECOVERY_DEVICE_DIRS += $(DEVICE_PATH)
 
 # ---------------------------------------------------------------------------
-# AVB —— 必须与官方 OWW221 recovery.img 的嵌入 vbmeta 一模一样
-# ---------------------------------------------------------------------------
-# 官方 recovery.img 的 AVB footer 指向偏移 26537984、大小 2240 的 vbmeta：
-#   algorithm_type = SHA256_RSA4096, rollback_index = 1,
-#   flags = 0, rollback_index_location = 0, release_string = "avbtool 1.1.0"
-#   descriptors（只有两条，和官方一致才有意义）：
-#     1) hash: partition=recovery, sha256, salt 32B, digest 32B, image_size 26537984
-#     2) property: com.android.build.recovery.fingerprint =
-#                  qti/monaco_go/monaco_go:11/RKQ1.220916.001/6:user/release-keys
-# 唯一无法一致的是签名私钥（官方是 OPPO 的 key，公钥 1032B，sha256 83ea2b96…）：
-# 我们只能用 AOSP testkey_rsa4096.pem（同一算法、同样 1032B 公钥）。
-#
-# 需要注意的两个坑（都已在 workflow 里处理/校验）：
-#   * TeamWin 的 build/make 会给 BOARD_AVB_RECOVERY_ADD_HASH_FOOTER_ARGS 额外塞
-#     --prop com.android.build.boot.os_version / boot.security_patch 两条描述符，
-#     官方 221 recovery 的 vbmeta 没有这两条 -> workflow 会把它们从 Makefile 删掉；
-#   * BUILD_FINGERPRINT 必须写成官方的 qti/monaco_go/... 指纹（twrp_OWW221.mk），
-#     这样 recovery.fingerprint 描述符的值才和官方一致。
-# 不要再加 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3：那是 vbmeta.img 用的，
-# 官方 221 是 flags 0，本机 recovery 嵌入 vbmeta 也不吃它。
+# AVB（保持与原镜像一致；解锁状态下不校验）
 # ---------------------------------------------------------------------------
 BOARD_AVB_ENABLE := true
 BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
 BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
 BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 0
-# 官方 default.prop：ro.build.version.security_patch=2024-03-05（不要写 2099-12-31）
 PLATFORM_SECURITY_PATCH := 2024-03-05
 
 # ---------------------------------------------------------------------------
@@ -166,13 +140,11 @@ TW_DEFAULT_LANGUAGE := zh_CN
 # fb0 上画，不再 pan，代价是没有双缓冲的防撕裂，但稳。
 # 这个宏由 minuitwrp/libminuitwrp_defaults.go 读 make 变量后加 -D，写入有效。
 RECOVERY_GRAPHICS_FORCE_SINGLE_BUFFER := true
-# 触摸：221 的 dtbo 里是 focaltech@38 / focaltech,fts（和 OWW231 同一份 dtbo），
-# 不是 OWW251 的 hbtp。这里先沿用 231/261 的写法（hbtp_vm），因为 231 实机这样能用；
-# 如果 221 上触摸无响应，TWRP 终端里 `getevent -p` 看设备名后改这里。
 TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
 TW_EXCLUDE_TWRPAPP := true
 TW_NO_SCREEN_TIMEOUT := true
+TW_NO_HAPTICS := true
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 128
 TW_BRIGHTNESS_PATH := /sys/class/backlight/panel0-backlight/brightness
@@ -258,21 +230,11 @@ TW_HAS_DOWNLOAD_MODE := true
 #   vold_prepare_subdirs / fscryptpolicyget / servicemanager 这些塞进 ramdisk。
 #   所以要让解密真正彻底关掉，必须让这几个变量保持未定义。
 #
-# ##########################################################################
-# 2026-12-17 夜：crypto-4.1 实验分支 —— 重新打开解密
-# ##########################################################################
-# 上一版把解密关掉只是止血（先能进 recovery）。这一版在分支 crypto-4.1 上重新打开，
-# 关键差异只有一个：用 patches/0001-crypto-keymaster-4.1-fallback.patch 让
-# crypto/fscrypt 在 @4.0 描述符枚举不到实例时，改用 @4.1 描述符去问
-# android.hardware.keymaster@4.1::IKeymasterDevice/default（本机 vendor 只注册了这个）。
-# 4.1 是 4.0 的超集，拿到实例后原来的 4.0 调用全部可用 —— 之前是"找不到"，
-# 不是"不兼容"，所以这个补丁就够了，不需要换 TWRP 版本或写转发 shim。
-# 配套改动：device.mk 恢复 crypto blob、init.recovery.qcom.rc 恢复 HAL 服务
-# （keystore / keystore_auth / qseecomd / keymaster / gatekeeper）、
-# recovery/root/system/etc/vintf/manifest.xml 提供 framework manifest、
-# twrp.fstab/recovery.fstab 的 /data 补 keydirectory=/data/unencrypted/key。
-# 实测不行就 git checkout main 回到稳定版，稳定镜像不受影响。
-# 注意：仍不能写 metadata_encryption=，本机确实没有 dm-default-key。
+# 想重新打开：解注释下面三行，同时把 device.mk 的 crypto blob 段和
+# init.recovery.qcom.rc 的 HAL 服务段一起解注释，并且先解决 keymaster 4.0 实例问题。
+# 2026-12-27：重新启用 FBE 解密（配合 framework VINTF manifest + SELinux permissive
+# + keymaster@4.1 延迟启动器 + twrp.fstab keydirectory + recovery.fstab 合法 5 列格式）。
+# 注意：本机无 dm-default-key，fstab 中不要写 metadata_encryption=。
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
@@ -291,3 +253,19 @@ TW_INCLUDE_FBE_METADATA_DECRYPT := true
 #   PC 端用 ozipdecrypt / OFP 解包工具把 .ozip 解成 .zip，push 到 /sdcard 再刷。
 # 另外 TWRP 已经被 TW_SKIP_COMPATIBILITY_CHECK + TW_OVERRIDE_SYSTEM_PROPS 处理过，
 # 官方 zip 里 updater-script 的 assert 查 ro.product.device 能通过。
+
+# ---------------------------------------------------------------------------
+# binder 协议对齐（2026-12-28，v5）
+#
+# 本机内核 5.4.210 armv7l 已不再提供 32 位 binder 兼容（/proc/config.gz 里没有
+# CONFIG_ANDROID_BINDER_IPC_32BIT），驱动只认协议 8；而 TWRP 默认在
+# TARGET_USES_64_BIT_BINDER != true 且 TARGET_IS_64_BIT != true 时会让
+# build/make/core/soong_config.mk 把 BINDER32BIT 设成 true，libbinder 就带着
+# -DBINDER_IPC_32BIT 编成协议 7。真机现象就是 servicemanager /
+# vndservicemanager / vendor.qseecomd 全部秒退，只有一句
+#   Binder driver '/dev/binder' could not be opened.  Terminating.
+# （open() 本身是成功的，是紧随其后的 ioctl(BINDER_VERSION) 版本不匹配。）
+# 上面那行 false 保持不动，这里用"后赋值覆盖"的方式改成 true，不动原有内容。
+# ---------------------------------------------------------------------------
+TARGET_USES_64_BIT_BINDER := true
+

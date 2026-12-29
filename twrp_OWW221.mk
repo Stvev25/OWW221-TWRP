@@ -1,5 +1,5 @@
 #
-# TWRP product config - OPPO Watch (OWW221)
+# TWRP product config - OPPO Watch 4 Pro (OWW221)
 #
 
 # 基础 AOSP product（必须有；vendor/twrp/config/common.mk 不继承任何 base）
@@ -33,11 +33,4 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     PRODUCT_BRAND=OPPO \
     PRODUCT_MANUFACTURER=OPPO
 
-# 注意：BUILD_FINGERPRINT 这里**不是** OPPO/OWW221/... 那个用户可见指纹，而是官方
-# recovery 嵌入 vbmeta 里 property 描述符的值：
-#   com.android.build.recovery.fingerprint=qti/monaco_go/monaco_go:11/RKQ1.220916.001/6:user/release-keys
-# （官方 default.prop 的 ro.system.build.fingerprint / ro.bootimage.build.fingerprint 也是它）。
-# BUILD_FINGERPRINT 会经 BUILD_FINGERPRINT_FROM_FILE 直接写进 AVB 描述符，写成
-# qti/monaco_go/... 才能和官方一致；用户可见的 ro.build.fingerprint 由 BoardConfig 的
-# TW_OVERRIDE_SYSTEM_PROPS 覆盖成 OPPO/OWW221/OWW221:11/...。
 BUILD_FINGERPRINT := qti/monaco_go/monaco_go:11/RKQ1.220916.001/6:user/release-keys
